@@ -1,5 +1,7 @@
 # sem: structural EM for phylogenetic trees
 
+[![CI](https://github.com/FrankKaMa/sem/actions/workflows/ci.yml/badge.svg)](https://github.com/FrankKaMa/sem/actions/workflows/ci.yml)
+
 Given the DNA of species living today, which evolutionary tree explains it best?
 This repository implements the **structural EM algorithm** of Friedman et al. (2002) in
 plain Python and NumPy. It searches the tree topology and the branch lengths together,
@@ -111,9 +113,12 @@ sequence, and a start tree with 2*n*−2 nodes whose leaves carry these names.
 ## Tests
 
 ```bash
-pip install -e ".[test]"
+pip install -e ".[dev]"           # pytest and ruff
 pytest                            # about 20 seconds
+ruff check .
 ```
+
+GitHub Actions runs both on every push, with Python 3.10 to 3.14.
 
 The tests compare the code with independent calculations:
 
@@ -135,6 +140,7 @@ The tests compare the code with independent calculations:
 | `sem/demo.py` | the demo above: simulation, comparison with the true tree, figure |
 | `sem/examples.py` | the minimal example from 2016 |
 | `tests/` | the tests described above |
+| `.github/workflows/ci.yml` | ruff and pytest on GitHub Actions |
 | `docs/` | figures for this README |
 
 ## Assumptions and limits
