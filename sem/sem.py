@@ -1042,8 +1042,32 @@ def likelihood_incomplete_data(i,j,priors, D, T):
     likelihood=1
     for m in range(M):
         likelihood=likelihood*marginal_probability(i,j,m,D,T,priors)
-    return likelihood 
-    
+    return likelihood
+
+def log_likelihood_incomplete_data(i,j,priors, D, T):
+    '''
+    Calculates the log-likelihood log P(D=d|T,t) as a sum over the sites.
+
+    Unlike likelihood_incomplete_data(...) it does not underflow to 0 for long
+    alignments (a few hundred sites already give likelihoods below 1e-308).
+    '''
+    M=len(D[list(D)[0]])
+    log_likelihood=0.0
+    for m in range(M):
+        log_likelihood=log_likelihood+np.log(marginal_probability(i,j,m,D,T,priors))
+    return float(log_likelihood)
+
+def log_likelihood(D, T, priors):
+    '''
+    Returns the log-likelihood of the alignment D for the bifurcating tree T.
+
+    D:          multiple sequence alignment in format of a dictionary
+    T:          bifurcating tree
+    priors:     dictionary of prior probabilities with keys of states
+    '''
+    root=str(len(T.nodes())-1)
+    return log_likelihood_incomplete_data(neighbor_forks(root,T),root,priors,D,T)
+
 def maximum_spanning_tree(optimized_links, number_nodes):
     '''
     Returns the maximum spanning tree
@@ -1071,7 +1095,7 @@ def maximum_spanning_tree(optimized_links, number_nodes):
                 break
     return max_tree
 
-def structural_em(eps,priors,D,rho,max_steps,T):
+def structural_em(eps,priors,D,rho,max_steps,T,callback=None,verbose=True):
     '''
     A structural em algorithm for phylogenetic inference
 
@@ -1082,20 +1106,26 @@ def structural_em(eps,priors,D,rho,max_steps,T):
     rho:            annealing parameter
     max_steps:      maximum number of steps, which the em algorithm runs
     T:              initial guess for a tree
+    callback:       optional function callback(step, tree, log_likelihood), called for
+                    the initial tree (step 0) and for the tree of every step
+    verbose:        print the log-likelihood and the time of each step
         
     Output:
-    bifurcating tree  
+    bifurcating tree with the highest log-likelihood of all steps
     '''
     number_of_nodes=len(T.nodes())
     last_node=number_of_nodes-1
     root=str(last_node)
     steps=0
-    best_tree=None
+    best_tree=copy.deepcopy(T)
     new_rho=rho
     
     neighbor=neighbor_forks(root,T)
-    likelihood_best=likelihood_incomplete_data(neighbor,root,priors, D, T)
-    print("Likelihood(100 digits): %.100f" % likelihood_best)
+    log_likelihood_best=log_likelihood_incomplete_data(neighbor,root,priors, D, T)
+    if(verbose):
+        print("Step 0: log-likelihood %10.2f  (initial tree)" % log_likelihood_best)
+    if(callback is not None):
+        callback(0,copy.deepcopy(T),log_likelihood_best)
     
     while(steps<max_steps):
         
@@ -1103,39 +1133,33 @@ def structural_em(eps,priors,D,rho,max_steps,T):
         t0=time.perf_counter()
         # E-Step
         counts=approximated_expected_counts(root,D,T,priors)
-        t1=time.perf_counter()-t0
-        print("Step %d: E-Step,    Time: %3.2f" % (steps,t1))
-                
+        
         # M-Step I 
         max_steps_edge_length_opt=64
         links=optimize_links(eps,counts,priors,new_rho,max_steps_edge_length_opt,T)
         new_rho=rho*new_rho
-        
-        t2=time.perf_counter()-t1-t0
-        print("Step %d: M-Step I,  Time: %3.2f" % (steps,t2))
         
         # M-Step II a)
         T1=maximum_spanning_tree(links,number_of_nodes)
         
         # M-Step II b) 
         create_bifurcating_tree(1,T1,root)
-        t3=time.perf_counter()-t2-t1-t0
-        print("Step %d: M-Step II, Time: %3.2f" % (steps,t3))
         
-        #Likelihood 
+        # Log-likelihood (the likelihood itself underflows to 0 for long alignments)
         neighbor=neighbor_forks(root,T1)
-        likelihood=likelihood_incomplete_data(neighbor,root,priors, D, T1)
-        if(likelihood>likelihood_best):
-            print("Likelihood(100 digits): %.100f" % likelihood)
+        log_likelihood=log_likelihood_incomplete_data(neighbor,root,priors, D, T1)
+        improved=log_likelihood>log_likelihood_best
+        if(improved):
             best_tree=copy.deepcopy(T1)
-            likelihood_best=likelihood
+            log_likelihood_best=log_likelihood
+        if(verbose):
+            print("Step %d: log-likelihood %10.2f  %s Time: %5.2fs" % (steps,log_likelihood,"(best so far)" if improved else "             ",time.perf_counter()-t0))
+        if(callback is not None):
+            callback(steps,copy.deepcopy(T1),log_likelihood)
         #Update Tree
         T=copy.deepcopy(T1)
             
-    if(best_tree!=None):
-        return best_tree
-    else:
-        return T
+    return best_tree
   
 '''
     Simulate multiple alignment
