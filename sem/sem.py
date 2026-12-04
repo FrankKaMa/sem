@@ -186,7 +186,8 @@ class Graph:
         self.num_vertices = 0
         forks=int((nodes-2)/2)
         leafs=int(forks+2)
-        if((nodes<4) or (forks%1!=0)):
+        # An unrooted binary tree with n leaves has n-2 inner nodes: 2n-2 nodes, an even number
+        if((nodes<4) or (nodes%2!=0)):
             raise ValueError("It is not possible to create a bifurcating tree, because the wrong number of nodes is passed!")
         t1=1
         t2=5
