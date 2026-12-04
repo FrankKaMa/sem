@@ -8,10 +8,10 @@ Demo: recover a known evolutionary tree from simulated DNA sequences.
    (Robinson-Foulds distance: number of splits found in only one of the two trees).
 4. With --plot, draw docs/demo-light.png and docs/demo-dark.png (needs matplotlib).
 
-Run from the repository root:
+Run from the repository root, or from anywhere after `pip install -e .`:
 
-    python sem/demo.py            # text output only, about 30 seconds
-    python sem/demo.py --plot     # also draw the figures
+    python -m sem.demo            # text output only, about 30 seconds
+    python -m sem.demo --plot     # also draw the figures
 """
 
 import argparse

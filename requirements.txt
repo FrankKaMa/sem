@@ -1,2 +1,0 @@
-numpy
-matplotlib  # only for sem/demo.py --plot

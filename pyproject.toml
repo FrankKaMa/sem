@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sem"
+version = "0.1.0"
+description = "Structural EM for phylogenetic tree inference (Friedman et al. 2002) in Python and NumPy"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "FrankKaMa" }]
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+keywords = ["phylogenetics", "structural EM", "expectation maximization", "maximum likelihood"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+[project.optional-dependencies]
+plot = ["matplotlib"]
+test = ["pytest"]
+dev = ["pytest", "ruff==0.17.6"]
+
+[project.urls]
+Repository = "https://github.com/FrankKaMa/sem"
+
+[tool.setuptools]
+packages = ["sem"]

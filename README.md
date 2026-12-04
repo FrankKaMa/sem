@@ -19,9 +19,12 @@ branch lengths are fitted to this particular sample of DNA.
 ## Quickstart
 
 ```bash
-pip install -r requirements.txt   # numpy; matplotlib only for --plot
-python sem/demo.py                # about 40 seconds
-python sem/demo.py --plot         # also redraws docs/demo-light.png and docs/demo-dark.png
+git clone https://github.com/FrankKaMa/sem.git && cd sem
+pip install -e .                  # installs the package sem and numpy
+python -m sem.demo                # about 40 seconds
+
+pip install -e ".[plot]"          # adds matplotlib
+python -m sem.demo --plot         # also redraws docs/demo-light.png and docs/demo-dark.png
 ```
 
 ```text
@@ -80,30 +83,36 @@ flowchart LR
 
 ## Use it in your own code
 
+After `pip install -e .` the package works from any directory:
+
 ```python
 import sem
 
 sem.set_states(['A', 'C', 'G', 'T'])
-sem.set_transition_probabilities(rows)        # 4x4 substitution matrix per time step, rows in order A, C, G, T
+p = 0.03                                      # probability that a base changes in one time step
+sem.set_transition_probabilities(             # 4x4 substitution matrix, rows in order A, C, G, T
+    [[1 - p if a == b else p / 3 for b in range(4)] for a in range(4)])
 priors = {'A': 0.2, 'C': 0.3, 'G': 0.2, 'T': 0.3}
 
 forest = sem.Forest()
 forest.rand_forest(2, 8)                      # two random trees: 5 leaves, 3 inner nodes
 true_tree, start = forest.get_tree('tree_1'), forest.get_tree('tree_2')
 
-D = sem.simulate_multiples_alignment(true_tree, 200, priors)   # {'1': 'CTGG...', ..., '5': '...'}
-tree = sem.structural_em(1e-8, priors, D, 0.3, 6, start,       # eps, priors, data, rho, steps, start tree
-                         callback=lambda step, tree, ll: print(step, ll))
+D = sem.simulate_multiples_alignment(true_tree, 100, priors)   # {'1': 'CTGG...', ..., '5': '...'}
+tree = sem.structural_em(1e-8, priors, D, 0.3, 4, start)       # eps, priors, data, rho, steps, start tree
 tree.print_edges()                            # (node, node, branch length)
 ```
 
 Your own alignment works the same way: a dictionary from leaf name (`'1'` … `'n'`) to
 sequence, and a start tree with 2*n*−2 nodes whose leaves carry these names.
+`structural_em` prints the log-likelihood of every step; pass `verbose=False` to turn that off and
+`callback=lambda step, tree, log_likelihood: ...` to receive every intermediate tree.
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
+| `sem/__init__.py` | the public functions of the package |
 | `sem/sem.py` | the algorithm: tree data structures, message passing, structural EM, simulation of alignments |
 | `sem/demo.py` | the demo above: simulation, comparison with the true tree, figure |
 | `sem/examples.py` | the minimal example from 2016 |
