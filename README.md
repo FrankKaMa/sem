@@ -108,6 +108,24 @@ sequence, and a start tree with 2*n*−2 nodes whose leaves carry these names.
 `structural_em` prints the log-likelihood of every step; pass `verbose=False` to turn that off and
 `callback=lambda step, tree, log_likelihood: ...` to receive every intermediate tree.
 
+## Tests
+
+```bash
+pip install -e ".[test]"
+pytest                            # about 20 seconds
+```
+
+The tests compare the code with independent calculations:
+
+- **Likelihood:** message passing gives the same log-likelihood as the plain sum over all
+  bases of all ancestors (trees with up to 14 nodes), and the probabilities of all possible
+  alignment columns sum to 1.
+- **M-step I:** for the expected counts of a branch of length *t*, the optimized length is *t*.
+- **M-step II:** the maximum spanning tree has the largest weight of all spanning trees, and
+  any tree is turned into a binary tree.
+- **Whole algorithm:** structural EM finds the true tree in the demo setting, and the example
+  above runs as printed.
+
 ## Repository layout
 
 | Path | Content |
@@ -116,6 +134,7 @@ sequence, and a start tree with 2*n*−2 nodes whose leaves carry these names.
 | `sem/sem.py` | the algorithm: tree data structures, message passing, structural EM, simulation of alignments |
 | `sem/demo.py` | the demo above: simulation, comparison with the true tree, figure |
 | `sem/examples.py` | the minimal example from 2016 |
+| `tests/` | the tests described above |
 | `docs/` | figures for this README |
 
 ## Assumptions and limits

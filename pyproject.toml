@@ -28,3 +28,6 @@ Repository = "https://github.com/FrankKaMa/sem"
 
 [tool.setuptools]
 packages = ["sem"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
