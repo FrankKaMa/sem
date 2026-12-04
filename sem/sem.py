@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 
-import numpy as np 
+import copy
 import random
 import time
-import copy
+
+import numpy as np
 
 '''
 Graph and Tree Objects
@@ -156,7 +157,7 @@ class Graph:
     def dfs_nodes(self, root, path):
         path.append(root)
         for node in sorted(self.neighbors(root),reverse=True):
-            if not node in path:
+            if node not in path:
                 path=self.dfs_nodes(node, path)
         return path
 
@@ -164,7 +165,6 @@ class Graph:
         n=self.dfs_nodes(root,[])
         dfs_edges=[(n[0],n[1])]
         visited_nodes=[n[0],n[1]]
-        l=1
         k=2
         while len(n)!=len(visited_nodes):
             if self.has_edge(visited_nodes[-1],n[k]) is True:
@@ -172,10 +172,11 @@ class Graph:
                 visited_nodes.append(n[k])
                 k=k+1
             else: 
-                for l in range(len(visited_nodes)-1,-1,-1):
-                    if(self.has_edge(visited_nodes[-l],n[k]) is True):
-                        if(((visited_nodes[-l],n[k]) not in dfs_edges) and ((n[k],visited_nodes[-l]) not in dfs_edges)):
-                            dfs_edges.append((visited_nodes[-l],n[k]))        
+                for back in range(len(visited_nodes)-1,-1,-1):
+                    if(self.has_edge(visited_nodes[-back],n[k]) is True):
+                        if(((visited_nodes[-back],n[k]) not in dfs_edges)
+                           and ((n[k],visited_nodes[-back]) not in dfs_edges)):
+                            dfs_edges.append((visited_nodes[-back],n[k]))        
                             visited_nodes.append(n[k])
                             k=k+1
                             break
@@ -188,12 +189,12 @@ class Graph:
         leafs=int(forks+2)
         # An unrooted binary tree with n leaves has n-2 inner nodes: 2n-2 nodes, an even number
         if((nodes<4) or (nodes%2!=0)):
-            raise ValueError("It is not possible to create a bifurcating tree, because the wrong number of nodes is passed!")
+            raise ValueError("A bifurcating tree needs an even number of nodes, at least 4, not %s" % nodes)
         t1=1
         t2=5
         list_of_leafs=list(np.arange(1,leafs+1))
         if(forks==1):
-            for i in range(1,leafs+1):
+            for _ in range(leafs):
                  n=len(list_of_leafs)
                  choose_leaf=random.randint(0, n-1)
                  self.add_edge(str(list_of_leafs[choose_leaf]),str(4), random.randint(t1, t2))
@@ -283,8 +284,8 @@ def set_states(letters):
     global states   
     states={}
     letters.sort()
-    for l in range(0,len(letters)):
-        states[letters[l]]=l
+    for index, letter in enumerate(letters):
+        states[letter]=index
     return states
 
 def set_transition_probabilities(rows):
@@ -401,7 +402,7 @@ def create_bifurcating_tree(eps,G,root):
             root=forks[0]
     while(True):
         pruned_node=pruning(G,leafs)
-        if(pruned_node==None):
+        if(pruned_node is None):
             break
         elif(pruned_node==root):
             list_of_nodes=sorted(list(G.nodes()), key=int)
@@ -522,7 +523,7 @@ def dynamic_programming_matrix(internal_nodes):
     dim=n**internal_nodes
     row=np.repeat(0.0, internal_nodes)
     matrix_list=[]
-    for i in range(dim):
+    for _ in range(dim):
         matrix_list.append(row)
     return np.matrix(matrix_list)
 
@@ -541,7 +542,9 @@ def node_type(node, G):
     elif((G.degree(neighbors[0])>1) and (G.degree(neighbors[1])>1) and (G.degree(neighbors[2])>1)):
         # Type 3 correpond to an internal node with 3 internal nodes neighbors
         return "type3"
-    elif(((G.degree(neighbors[0])==1 and G.degree(neighbors[1])==1)) or ((G.degree(neighbors[0])==1 and G.degree(neighbors[2])==1)) or ((G.degree(neighbors[1])==1 and G.degree(neighbors[2])==1))):
+    elif((G.degree(neighbors[0])==1 and G.degree(neighbors[1])==1)
+         or (G.degree(neighbors[0])==1 and G.degree(neighbors[2])==1)
+         or (G.degree(neighbors[1])==1 and G.degree(neighbors[2])==1)):
         # Type 1 correspond to an internal node with 1 internal nodes neighbors
         return "type1"
     else:
@@ -1087,9 +1090,9 @@ def maximum_spanning_tree(optimized_links, number_nodes):
     
     # Adding edges to the tree where one node is in the tree and the other not.
     # Searching for this edge in the list sorted by weight 
-    for k in range(number_nodes-1):
+    for _ in range(number_nodes-1):
         for link in links[1:]:
-            if(((link[0][0] in nodes) and (link[0][1] not in nodes)) or ((link[0][0] not in nodes) and (link[0][1] in nodes))):
+            if((link[0][0] in nodes) != (link[0][1] in nodes)):
                 max_tree.add_edge(link[0][0],link[0][1],link[1][0])
                 nodes.append(link[0][0])
                 nodes.append(link[0][1])        
@@ -1154,7 +1157,8 @@ def structural_em(eps,priors,D,rho,max_steps,T,callback=None,verbose=True):
             best_tree=copy.deepcopy(T1)
             log_likelihood_best=log_likelihood
         if(verbose):
-            print("Step %d: log-likelihood %10.2f  %s Time: %5.2fs" % (steps,log_likelihood,"(best so far)" if improved else "             ",time.perf_counter()-t0))
+            print("Step %d: log-likelihood %10.2f  %-13s Time: %5.2fs"
+                  % (steps,log_likelihood,"(best so far)" if improved else "",time.perf_counter()-t0))
         if(callback is not None):
             callback(steps,copy.deepcopy(T1),log_likelihood)
         #Update Tree
@@ -1179,9 +1183,9 @@ def discrete_rv(probabilities):
         u.append(new_u)
     sample=np.random.random_sample()
     
-    for l in range(len(probabilities)):
-            if(sample<=u[l]):
-                return l
+    for index, bound in enumerate(u):
+        if(sample<=bound):
+            return index
 
 def simulate_multiples_alignment(T,M,priors):
     '''
@@ -1200,17 +1204,17 @@ def simulate_multiples_alignment(T,M,priors):
     N=len(T.nodes())
     nucleotides=list(priors)
     u=[priors[nucleotides[0]]]
-    for l in range(1,len(nucleotides)):
-        new_u=u[l-1]+priors[nucleotides[l]]
+    for k in range(1,len(nucleotides)):
+        new_u=u[k-1]+priors[nucleotides[k]]
         u.append(new_u)
         
     # 1. Species 
     sequence=""
-    for m in range(M):
+    for _ in range(M):
         sample=np.random.random_sample()
-        for l in range(len(nucleotides)):
-            if(sample<u[l]):
-                sequence=sequence+nucleotides[l]
+        for k in range(len(nucleotides)):
+            if(sample<u[k]):
+                sequence=sequence+nucleotides[k]
                 break
     D[str(N)]=sequence
     edges=T.dfs_edges(str(N))

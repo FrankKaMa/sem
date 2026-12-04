@@ -47,6 +47,6 @@ def test_probabilities_of_all_possible_sites_sum_to_one():
     sem.set_states(list(STATES))
     sem.set_transition_probabilities([[0.9 if a == b else 0.1 / 3 for b in range(4)] for a in range(4)])
     tree = random_tree(6)
-    total = sum(math.exp(sem.log_likelihood(dict(zip(['1', '2', '3', '4'], column)), tree, PRIORS))
+    total = sum(math.exp(sem.log_likelihood(dict(zip(['1', '2', '3', '4'], column, strict=True)), tree, PRIORS))
                 for column in itertools.product(STATES, repeat=4))
     assert total == pytest.approx(1.0, rel=1e-12)

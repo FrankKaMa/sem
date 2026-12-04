@@ -92,7 +92,7 @@ def brute_force_log_likelihood(alignment, tree, priors, matrix, root):
         base = {leaf: index[sequence[m]] for leaf, sequence in alignment.items()}
         probability = 0.0
         for assignment in itertools.product(range(len(STATES)), repeat=len(inner)):
-            base.update(zip(inner, assignment))
+            base.update(zip(inner, assignment, strict=True))
             term = priors[STATES[base[root]]]
             for parent, child, power in branches:
                 term *= power[base[parent], base[child]]
