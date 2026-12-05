@@ -10,7 +10,7 @@ Demo: recover a known evolutionary tree from simulated DNA sequences.
 
 Run from the repository root, or from anywhere after `pip install -e .`:
 
-    python -m sem.demo            # text output only, about 30 seconds
+    python -m sem.demo            # text output only, under a second
     python -m sem.demo --plot     # also draw the figures
 """
 
@@ -23,66 +23,14 @@ import numpy as np
 
 import sem
 
-STATES = ["A", "C", "G", "T"]
 PRIORS = {"A": 0.2, "C": 0.3, "G": 0.2, "T": 0.3}
 
 
-def substitution_matrix(p_stay):
-    """Per time step a base stays with probability p_stay, else changes to one of the others."""
+def substitution_model(p_stay):
+    """Per time step a base stays with probability p_stay, else changes to one of the other three."""
     p_change = (1 - p_stay) / 3
-    return [[p_stay if a == b else p_change for b in range(4)] for a in range(4)]
-
-
-# --- comparing trees ---------------------------------------------------------
-
-
-def leaves(T):
-    return sorted((n for n in T.nodes() if T.degree(n) == 1), key=int)
-
-
-def leaves_below(T, node, parent):
-    """Leaves reached from node without passing parent."""
-    if T.degree(node) == 1:
-        return [node]
-    found = []
-    for child in T.neighbors(node):
-        if child != parent:
-            found += leaves_below(T, child, node)
-    return found
-
-
-def splits(T):
-    """Each internal edge divides the species into two groups; return one side of each."""
-    all_leaves = set(leaves(T))
-    reference = leaves(T)[0]
-    result = set()
-    for a, b in T.edges():
-        side = set(leaves_below(T, b, a))
-        if 1 < len(side) < len(all_leaves) - 1:
-            result.add(frozenset(side if reference not in side else all_leaves - side))
-    return result
-
-
-def robinson_foulds(T1, T2):
-    return len(splits(T1) ^ splits(T2))
-
-
-def drawing_root(T):
-    """Internal node next to the leaf with the smallest number: same topology, same drawing."""
-    return T.neighbors(leaves(T)[0])[0]
-
-
-def newick(T):
-    """Topology as Newick string, children ordered by their smallest leaf."""
-
-    def subtree(node, parent):
-        if T.degree(node) == 1:
-            return node
-        children = [c for c in T.neighbors(node) if c != parent]
-        children.sort(key=lambda c: min(int(x) for x in leaves_below(T, c, node)))
-        return "(" + ",".join(subtree(c, node) for c in children) + ")"
-
-    return subtree(drawing_root(T), None) + ";"
+    matrix = [[p_stay if a == b else p_change for b in range(4)] for a in range(4)]
+    return sem.SubstitutionModel(states=list(PRIORS), matrix=matrix, priors=PRIORS)
 
 
 # --- the run -------------------------------------------------------------------
@@ -91,47 +39,36 @@ def newick(T):
 def run(seed, nodes, sites, p_stay, steps, rho):
     random.seed(seed)
     np.random.seed(seed)
-    sem.set_states(list(STATES))
-    sem.set_transition_probabilities(substitution_matrix(p_stay))
+    model = substitution_model(p_stay)
 
-    forest = sem.Forest()
-    forest.rand_forest(2, nodes)
-    true_tree = forest.get_tree("tree_1")
-    initial_tree = forest.get_tree("tree_2")
-    alignment = sem.simulate_multiples_alignment(true_tree, sites, PRIORS)
+    true_tree = sem.random_tree(nodes)
+    initial_tree = sem.random_tree(nodes)
+    alignment = sem.simulate_alignment(true_tree, sites, model)
 
-    print("Simulated %d DNA sites for %d species along a random tree:\n" % (sites, len(alignment)))
+    print(f"Simulated {sites} DNA sites for {len(alignment)} species along a random tree:\n")
     for species in sorted(alignment, key=int):
-        print("  species %s  %s..." % (species, alignment[species][:60]))
-    print(
-        "\n  True tree       %-22s log-likelihood %9.2f"
-        % (newick(true_tree), sem.log_likelihood(alignment, true_tree, PRIORS))
-    )
-    print(
-        "  Initial tree    %-22s Robinson-Foulds distance to true tree: %d\n"
-        % (newick(initial_tree), robinson_foulds(true_tree, initial_tree))
-    )
+        print(f"  species {species}  {alignment[species][:60]}...")
+    true_log_likelihood = sem.log_likelihood(alignment, true_tree, model)
+    print(f"\n  True tree       {true_tree.newick():<22} log-likelihood {true_log_likelihood:9.2f}")
+    distance = sem.robinson_foulds(true_tree, initial_tree)
+    print(f"  Initial tree    {initial_tree.newick():<22} Robinson-Foulds distance to true tree: {distance}\n")
 
     history = []
     estimated = sem.structural_em(
-        1e-8,
-        PRIORS,
         alignment,
-        rho,
-        steps,
         initial_tree,
-        callback=lambda step, tree, ll: history.append((step, tree, ll)),
+        model,
+        steps=steps,
+        rho=rho,
+        callback=lambda step, tree, log_likelihood: history.append((step, tree, log_likelihood)),
+        verbose=True,
     )
 
-    print(
-        "\n  Estimated tree  %-22s Robinson-Foulds distance to true tree: %d"
-        % (newick(estimated), robinson_foulds(true_tree, estimated))
-    )
-    print(
-        "  Log-likelihood  estimated tree %.2f, true tree %.2f"
-        % (sem.log_likelihood(alignment, estimated, PRIORS), sem.log_likelihood(alignment, true_tree, PRIORS))
-    )
-    return true_tree, initial_tree, estimated, alignment, history
+    distance = sem.robinson_foulds(true_tree, estimated)
+    print(f"\n  Estimated tree  {estimated.newick():<22} Robinson-Foulds distance to true tree: {distance}")
+    estimated_log_likelihood = sem.log_likelihood(alignment, estimated, model)
+    print(f"  Log-likelihood  estimated tree {estimated_log_likelihood:.2f}, true tree {true_log_likelihood:.2f}")
+    return true_tree, initial_tree, estimated, alignment, history, model
 
 
 # --- the figure ----------------------------------------------------------------
@@ -158,20 +95,20 @@ THEMES = {
 }
 
 
-def layout(T):
+def layout(tree):
     """Equal-angle layout of an unrooted tree: each subtree gets an angle share by its leaves."""
-    root = drawing_root(T)
+    root = tree.neighbors(tree.leaves()[0])[0]  # same place as in Graph.newick
     position = {root: (0.0, 0.0)}
 
     def place(node, parent, start, end):
-        children = [c for c in T.neighbors(node) if c != parent]
-        children.sort(key=lambda c: min(int(x) for x in leaves_below(T, c, node)))
-        total = sum(len(leaves_below(T, c, node)) for c in children)
+        children = [c for c in tree.neighbors(node) if c != parent]
+        children.sort(key=lambda c: min(int(x) for x in tree.leaves_below(c, node)))
+        total = sum(len(tree.leaves_below(c, node)) for c in children)
         angle = start
         for child in children:
-            width = (end - start) * len(leaves_below(T, child, node)) / total
+            width = (end - start) * len(tree.leaves_below(child, node)) / total
             middle = angle + width / 2
-            length = T.get_time(node, child)
+            length = tree.branch_length(node, child)
             x, y = position[node]
             position[child] = (x + length * math.cos(middle), y + length * math.sin(middle))
             place(child, node, angle, angle + width)
@@ -196,26 +133,26 @@ def heading(ax, title, subtitle, colors):
     )
 
 
-def draw_tree(ax, T, true_splits, title, subtitle, colors):
-    position = layout(T)
-    all_leaves = set(leaves(T))
-    reference = leaves(T)[0]
-    for a, b in T.edges():
+def draw_tree(ax, tree, true_splits, title, subtitle, colors):
+    position = layout(tree)
+    all_leaves = set(tree.leaves())
+    reference = tree.leaves()[0]
+    for a, b in tree.edges():
         (x1, y1), (x2, y2) = position[a], position[b]
-        side = set(leaves_below(T, b, a))
-        if T.degree(a) == 1 or T.degree(b) == 1:
-            style = dict(color=colors["muted"], linewidth=2, linestyle="-")
+        side = set(tree.leaves_below(b, a))
+        if tree.degree(a) == 1 or tree.degree(b) == 1:
+            style = {"color": colors["muted"], "linewidth": 2, "linestyle": "-"}
         else:
             split = frozenset(side if reference not in side else all_leaves - side)
             if true_splits is None:
-                style = dict(color=colors["text"], linewidth=3, linestyle="-")
+                style = {"color": colors["text"], "linewidth": 3, "linestyle": "-"}
             elif split in true_splits:
-                style = dict(color=colors["match"], linewidth=3, linestyle="-")
+                style = {"color": colors["match"], "linewidth": 3, "linestyle": "-"}
             else:
-                style = dict(color=colors["miss"], linewidth=3, linestyle=(0, (3, 2)))
+                style = {"color": colors["miss"], "linewidth": 3, "linestyle": (0, (3, 2))}
         ax.plot([x1, x2], [y1, y2], solid_capstyle="round", zorder=1, **style)
     for node, (x, y) in position.items():
-        if T.degree(node) == 1:
+        if tree.degree(node) == 1:
             ax.scatter([x], [y], s=420, color=colors["surface"], edgecolors=colors["muted"], linewidths=1.5, zorder=2)
             ax.text(x, y, node, ha="center", va="center", fontsize=11, color=colors["text"], zorder=3)
         else:
@@ -254,14 +191,14 @@ def draw_alignment(ax, alignment, colors, shown=36):
                 color=colors["text"],
             )
     for row, s in enumerate(species):
-        ax.text(-1.2, row, "species %s" % s, ha="right", va="center", fontsize=10, color=colors["muted"])
+        ax.text(-1.2, row, f"species {s}", ha="right", va="center", fontsize=10, color=colors["muted"])
     ax.set_xlim(-8.5, shown)
     ax.set_ylim(len(species) - 0.5, -0.7)
     ax.axis("off")
     heading(
         ax,
         "Input: DNA of 5 present-day species",
-        "first %d of %d sites, shaded columns differ between species" % (shown, sites),
+        f"first {shown} of {sites} sites, shaded columns differ between species",
         colors,
     )
 
@@ -280,7 +217,7 @@ def draw_log_likelihood(ax, history, true_log_likelihood, colors):
         fontsize=10,
         color=colors["muted"],
     )
-    low, high = min(values + [true_log_likelihood]), max(values + [true_log_likelihood])
+    low, high = min([*values, true_log_likelihood]), max([*values, true_log_likelihood])
     ax.set_ylim(low - 0.04 * (high - low), high + 0.1 * (high - low))
     ax.plot(steps, values, color=colors["match"], linewidth=2, zorder=2)
     ax.scatter(steps, values, s=64, color=colors["match"], edgecolors=colors["surface"], linewidths=2, zorder=3)
@@ -292,7 +229,7 @@ def draw_log_likelihood(ax, history, true_log_likelihood, colors):
         ha="right",
         fontsize=10,
         color=colors["text"],
-        arrowprops=dict(arrowstyle="-", color=colors["muted"], linewidth=1),
+        arrowprops={"arrowstyle": "-", "color": colors["muted"], "linewidth": 1},
     )
     ax.annotate(
         "initial tree",
@@ -315,7 +252,7 @@ def draw_log_likelihood(ax, history, true_log_likelihood, colors):
     heading(ax, "Log-likelihood per step", "higher is better", colors)
 
 
-def plot(true_tree, initial_tree, estimated, alignment, history, theme, path):
+def plot(true_tree, initial_tree, estimated, alignment, history, model, theme, path):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -323,8 +260,8 @@ def plot(true_tree, initial_tree, estimated, alignment, history, theme, path):
     from matplotlib.lines import Line2D
 
     colors = THEMES[theme]
-    true_splits = splits(true_tree)
-    true_ll = sem.log_likelihood(alignment, true_tree, PRIORS)
+    true_splits = true_tree.splits()
+    true_ll = sem.log_likelihood(alignment, true_tree, model)
 
     fig = plt.figure(figsize=(12, 7.6), facecolor=colors["surface"])
     grid = fig.add_gridspec(
@@ -339,13 +276,13 @@ def plot(true_tree, initial_tree, estimated, alignment, history, theme, path):
             initial_tree,
             true_splits,
             "Initial tree (random)",
-            "Robinson-Foulds distance %d" % robinson_foulds(true_tree, initial_tree),
+            f"Robinson-Foulds distance {sem.robinson_foulds(true_tree, initial_tree)}",
         ),
         (
             estimated,
             true_splits,
             "Estimated tree",
-            "Robinson-Foulds distance %d" % robinson_foulds(true_tree, estimated),
+            f"Robinson-Foulds distance {sem.robinson_foulds(true_tree, estimated)}",
         ),
     ]
     for column, (tree, reference, title, subtitle) in enumerate(trees):
@@ -367,7 +304,7 @@ def plot(true_tree, initial_tree, estimated, alignment, history, theme, path):
     )
     fig.savefig(path, dpi=150, facecolor=colors["surface"])
     plt.close(fig)
-    print("Saved %s" % path)
+    print(f"Saved {path}")
 
 
 def main():
@@ -383,7 +320,7 @@ def main():
         docs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
         os.makedirs(docs, exist_ok=True)
         for theme in THEMES:
-            plot(*result, theme, os.path.normpath(os.path.join(docs, "demo-%s.png" % theme)))
+            plot(*result, theme, os.path.normpath(os.path.join(docs, f"demo-{theme}.png")))
 
 
 if __name__ == "__main__":

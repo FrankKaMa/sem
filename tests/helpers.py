@@ -39,7 +39,7 @@ def assert_bifurcating(tree, nodes):
     assert len(tree.edges()) == nodes - 1
     assert is_connected(tree)
     for k in range(1, nodes + 1):
-        assert tree.degree(str(k)) == (1 if k <= leaves else 3), "node %d" % k
+        assert tree.degree(str(k)) == (1 if k <= leaves else 3), f"node {k}"
 
 
 def pruefer_edges(sequence, nodes):
@@ -47,7 +47,7 @@ def pruefer_edges(sequence, nodes):
 
     Every sequence gives a different tree, so all nodes**(nodes - 2) sequences give all trees.
     """
-    degree = {k: 1 for k in range(1, nodes + 1)}
+    degree = dict.fromkeys(range(1, nodes + 1), 1)
     for k in sequence:
         degree[k] += 1
     edges = []
@@ -82,7 +82,7 @@ def brute_force_log_likelihood(alignment, tree, priors, matrix, root):
         node, parent = stack.pop()
         for child in tree.neighbors(node):
             if child != parent:
-                power = np.linalg.matrix_power(np.array(matrix), tree.get_time(node, child))
+                power = np.linalg.matrix_power(np.array(matrix), tree.branch_length(node, child))
                 branches.append((node, child, power))
                 stack.append((child, node))
     inner = [n for n in tree.nodes() if tree.degree(n) > 1]

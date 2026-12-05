@@ -1,21 +1,17 @@
 """Structural EM for phylogenetic trees (Friedman et al. 2002)."""
 
-from .sem import (
-    Forest,
-    Graph,
-    log_likelihood,
-    set_states,
-    set_transition_probabilities,
-    simulate_multiples_alignment,
-    structural_em,
-)
+from .em import structural_em
+from .likelihood import log_likelihood
+from .model import SubstitutionModel
+from .simulate import simulate_alignment
+from .tree import Graph, random_tree, robinson_foulds
 
 __all__ = [
-    "Forest",
     "Graph",
+    "SubstitutionModel",
     "log_likelihood",
-    "set_states",
-    "set_transition_probabilities",
-    "simulate_multiples_alignment",
+    "random_tree",
+    "robinson_foulds",
+    "simulate_alignment",
     "structural_em",
 ]
