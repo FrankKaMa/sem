@@ -90,19 +90,20 @@ After `pip install -e .` the package works from any directory:
 ```python
 import sem
 
-sem.set_states(['A', 'C', 'G', 'T'])
-p = 0.03                                      # probability that a base changes in one time step
-sem.set_transition_probabilities(             # 4x4 substitution matrix, rows in order A, C, G, T
-    [[1 - p if a == b else p / 3 for b in range(4)] for a in range(4)])
-priors = {'A': 0.2, 'C': 0.3, 'G': 0.2, 'T': 0.3}
+sem.set_states(["A", "C", "G", "T"])
+p = 0.03  # probability that a base changes in one time step
+sem.set_transition_probabilities(  # 4x4 substitution matrix, rows in order A, C, G, T
+    [[1 - p if a == b else p / 3 for b in range(4)] for a in range(4)]
+)
+priors = {"A": 0.2, "C": 0.3, "G": 0.2, "T": 0.3}
 
 forest = sem.Forest()
-forest.rand_forest(2, 8)                      # two random trees: 5 leaves, 3 inner nodes
-true_tree, start = forest.get_tree('tree_1'), forest.get_tree('tree_2')
+forest.rand_forest(2, 8)  # two random trees: 5 leaves, 3 inner nodes
+true_tree, start = forest.get_tree("tree_1"), forest.get_tree("tree_2")
 
-D = sem.simulate_multiples_alignment(true_tree, 100, priors)   # {'1': 'CTGG...', ..., '5': '...'}
-tree = sem.structural_em(1e-8, priors, D, 0.3, 4, start)       # eps, priors, data, rho, steps, start tree
-tree.print_edges()                            # (node, node, branch length)
+D = sem.simulate_multiples_alignment(true_tree, 100, priors)  # {'1': 'CTGG...', ..., '5': '...'}
+tree = sem.structural_em(1e-8, priors, D, 0.3, 4, start)  # eps, priors, data, rho, steps, start tree
+tree.print_edges()  # (node, node, branch length)
 ```
 
 Your own alignment works the same way: a dictionary from leaf name (`'1'` … `'n'`) to
@@ -115,10 +116,11 @@ sequence, and a start tree with 2*n*−2 nodes whose leaves carry these names.
 ```bash
 pip install -e ".[dev]"           # pytest and ruff
 pytest                            # about 20 seconds
-ruff check .
+ruff check .                      # lint
+ruff format --check .             # formatting
 ```
 
-GitHub Actions runs both on every push, with Python 3.10 to 3.14.
+GitHub Actions runs all three on every push, the tests with Python 3.10 to 3.14.
 
 The tests compare the code with independent calculations:
 

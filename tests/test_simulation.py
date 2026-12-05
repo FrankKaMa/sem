@@ -12,7 +12,7 @@ def random_tree(nodes):
 
 def test_alignment_has_one_sequence_per_species(f81):
     alignment = sem.simulate_multiples_alignment(random_tree(8), 30, PRIORS)
-    assert sorted(alignment, key=int) == ['1', '2', '3', '4', '5']
+    assert sorted(alignment, key=int) == ["1", "2", "3", "4", "5"]
     for sequence in alignment.values():
         assert len(sequence) == 30
         assert set(sequence) <= set(STATES)

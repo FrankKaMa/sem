@@ -7,8 +7,8 @@ import numpy as np
 
 import sem
 
-STATES = ['A', 'C', 'G', 'T']
-PRIORS = {'A': 0.2, 'C': 0.3, 'G': 0.2, 'T': 0.3}
+STATES = ["A", "C", "G", "T"]
+PRIORS = {"A": 0.2, "C": 0.3, "G": 0.2, "T": 0.3}
 
 
 def f81_matrix(mu, priors=PRIORS):
@@ -22,8 +22,8 @@ def f81_matrix(mu, priors=PRIORS):
 
 
 def is_connected(tree):
-    seen = {'1'}
-    stack = ['1']
+    seen = {"1"}
+    stack = ["1"]
     while stack:
         for neighbor in tree.neighbors(stack.pop()):
             if neighbor not in seen:
@@ -39,7 +39,7 @@ def assert_bifurcating(tree, nodes):
     assert len(tree.edges()) == nodes - 1
     assert is_connected(tree)
     for k in range(1, nodes + 1):
-        assert tree.degree(str(k)) == (1 if k <= leaves else 3), 'node %d' % k
+        assert tree.degree(str(k)) == (1 if k <= leaves else 3), "node %d" % k
 
 
 def pruefer_edges(sequence, nodes):

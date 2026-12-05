@@ -7,13 +7,14 @@ import sem
 from sem import demo
 from tests.helpers import assert_bifurcating
 
-README = pathlib.Path(__file__).resolve().parent.parent / 'README.md'
+README = pathlib.Path(__file__).resolve().parent.parent / "README.md"
 
 
 def test_structural_em_recovers_the_true_tree():
     """The demo setting with 100 sites: from a random start tree to the true topology."""
     true_tree, initial_tree, estimated, alignment, history = demo.run(
-        seed=0, nodes=8, sites=100, p_stay=0.97, steps=4, rho=0.3)
+        seed=0, nodes=8, sites=100, p_stay=0.97, steps=4, rho=0.3
+    )
 
     assert demo.robinson_foulds(true_tree, initial_tree) > 0
     assert demo.robinson_foulds(true_tree, estimated) == 0
@@ -26,8 +27,8 @@ def test_structural_em_recovers_the_true_tree():
 
 def test_readme_example_runs(capsys):
     """The example in the section "Use it in your own code" runs as it is printed."""
-    text = README.read_text(encoding='utf-8')
-    example = re.search(r'## Use it in your own code.*?```python\n(.*?)```', text, re.S).group(1)
-    exec(compile(example, str(README), 'exec'), {})
-    branches = [line for line in capsys.readouterr().out.splitlines() if line.startswith('( ')]
-    assert len(branches) == 7    # print_edges: a tree with 8 nodes has 7 branches
+    text = README.read_text(encoding="utf-8")
+    example = re.search(r"## Use it in your own code.*?```python\n(.*?)```", text, re.S).group(1)
+    exec(compile(example, str(README), "exec"), {})
+    branches = [line for line in capsys.readouterr().out.splitlines() if line.startswith("( ")]
+    assert len(branches) == 7  # print_edges: a tree with 8 nodes has 7 branches

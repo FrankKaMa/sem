@@ -11,11 +11,14 @@ permissions:
 
 jobs:
   lint:
-    name: Ruff
+    name: Ruff (lint and format)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/ruff-action@v4.1.0    # no floating v4 tag since v4
+      - uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: format --check --diff
 
   test:
     name: Tests (Python ${{ matrix.python-version }})
