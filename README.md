@@ -137,6 +137,15 @@ The tests compare the code with independent calculations:
 - **Refactoring:** the cleanup of the original 2016 code was checked against it: 18 runs with
   8 to 12 nodes gave the same trees and bit-identical log-likelihoods.
 
+## Performance
+
+A cleanup in December 2026 made the code about 200 times faster, with bit-identical results:
+one EM step of the demo takes 0.03 s instead of 5 to 6 s. A profile showed where the time went.
+The same messages were computed once for every base, every message computed its matrix power
+again, and a safety check rebuilt the list of all edges 160,000 times per step.
+[docs/performance.md](docs/performance.md) has the measurements, the causes and how the results
+were checked; `python benchmarks/e_step.py --profile` repeats the measurement.
+
 ## Repository layout
 
 | Path | Content |
@@ -151,7 +160,8 @@ The tests compare the code with independent calculations:
 | `tests/` | the tests described above |
 | `.github/workflows/ci.yml` | ruff and pytest on GitHub Actions, the actions pinned by commit SHA |
 | `.github/dependabot.yml` | monthly update pull requests for the actions and the pinned Python packages |
-| `docs/` | figures for this README |
+| `benchmarks/e_step.py` | time and profile of one E-step, for this version and the one before the cleanup |
+| `docs/` | figures for this README and [performance.md](docs/performance.md) |
 
 ## Assumptions and limits
 
