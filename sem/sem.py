@@ -15,9 +15,6 @@ class Node:
         self.id = node
         self.adjoined = {}
 
-    def __str__(self):
-        return str(self.id) + ' adjoined to: ' + str([x.id for x in self.adjoined])
-    
     def neighbors(self):
         return [x.id for x in self.adjoined]    
      
@@ -43,16 +40,6 @@ class Graph:
 
     def __iter__(self):
         return iter(self.vert_dict.values())
-        
-    def set_graph(self,vertices_dict,number_vertices):
-        self.vert_dict={a:b for a,b in vertices_dict.items()}
-        self.num_vertices=number_vertices
-        
-    def get_vert_dict(self):
-        return self.vert_dict
-        
-    def get_num_vertices(self):
-        return self.num_vertices
         
     def get_node(self, n):
         if n in self.vert_dict:
@@ -141,18 +128,6 @@ class Graph:
 
     def degree(self,node):
         return len(self.neighbors(node))
-        
-    def bfs_nodes(self, root):
-        list_of_nodes=self.nodes()
-        list_of_nodes.remove(root)
-        bfs_list=[root]
-        while(list_of_nodes!=[]):
-            for visited_node in bfs_list:
-                for node in list(self.neighbors(visited_node)):
-                    if(node in list_of_nodes):
-                        list_of_nodes.remove(node)
-                        bfs_list.append(node)
-        return bfs_list
         
     def dfs_nodes(self, root, path):
         path.append(root)
@@ -248,21 +223,12 @@ class Forest(Graph):
         new_tree = Graph()
         self.tree_dict[name] = new_tree
     
-    def remove_tree(self, name):
-        self.num_tree=self.num_trees-1
-        del self.tree_dict[name] 
-        
     def trees(self):
         return sorted(self.tree_dict.keys())
     
     def get_tree(self,name):
         return self.tree_dict.get(name)
     
-    def update_tree(self,name,new_tree):
-        self.remove_tree(name)
-        self.num_trees = self.num_trees + 1
-        self.tree_dict[name] = new_tree
-        
     def rand_forest(self,trees,nodes):
         for k in range(1,trees+1):
             name="tree_"+str(k)
@@ -483,88 +449,6 @@ def create_subset(seq,n,N,m):
             count=count+1
     return subset
 
-def create_subtree(node, root, T):
-    '''
-    
-    node    node of T, from which on we prune the subtree 
-    root    the root of T
-    T:      graph
-    '''
-    if(node==root):
-        return T
-    elif(T.has_node(root) is False):
-        raise ValueError('Root is not in tree T!')
-    elif(T.has_node(node) is False):
-        raise ValueError("Node is not int tree T!")
-    elif(node_type(node, T)=="leaf"):
-        subtree=Graph()
-        subtree.add_node(node)
-        return subtree
-    else:
-        subtree=Graph()
-        T1=copy.deepcopy(T)
-        if(node in T.neighbors(root)):
-            parent=root
-        else:
-            parent=find_parent(T, root, node)
-        T1.remove_node(parent)
-        edges=T1.dfs_edges(node)
-        for k in range(len(edges)): 
-            subtree.add_edge(edges[k][0],edges[k][1],T.get_time(edges[k][0],edges[k][1]))
-        return subtree    
-
-def dynamic_programming_matrix(internal_nodes):
-    '''
-    Creates a matrix, with a column for each internal node and the number of states to the power of intenal node rows.
-    
-    internal_nodes: an integer, corresponding to the number of internal nodes  
-    '''
-    n=len(states)
-    dim=n**internal_nodes
-    row=np.repeat(0.0, internal_nodes)
-    matrix_list=[]
-    for _ in range(dim):
-        matrix_list.append(row)
-    return np.matrix(matrix_list)
-
-def node_type(node, G):
-    '''
-    Returns the type of a node, where we distinguish between 5 types of nodes. 
-    '''
-    if(G.has_node(node) is False):
-        raise ValueError('Graph G has no node %c!' % node)
-    neighbors=G.neighbors(node)
-    if(G.degree(node)==1):
-        return "leaf"
-    elif(len(G.nodes())==4):
-        # Type0 correspond to an internal node with no internal nodes neighbors 
-        return "type0"
-    elif((G.degree(neighbors[0])>1) and (G.degree(neighbors[1])>1) and (G.degree(neighbors[2])>1)):
-        # Type 3 correpond to an internal node with 3 internal nodes neighbors
-        return "type3"
-    elif((G.degree(neighbors[0])==1 and G.degree(neighbors[1])==1)
-         or (G.degree(neighbors[0])==1 and G.degree(neighbors[2])==1)
-         or (G.degree(neighbors[1])==1 and G.degree(neighbors[2])==1)):
-        # Type 1 correspond to an internal node with 1 internal nodes neighbors
-        return "type1"
-    else:
-        # Type 2 correspond to an internal node with 2 interanl node neighbor
-        return "type2"
-
-def neighbor_leafs(node,T):
-    '''
-    Returns all leafs, which are neighbors to node 
-    
-    node:             node of T
-    T:                graph  
-    '''
-    neighbor_leafs=T.neighbors(node)
-    neighbors=T.neighbors(node)
-    for node in neighbors:
-        if(T.degree(node)>1):
-            neighbor_leafs.remove(node)
-    return neighbor_leafs
-
 def neighbor_forks(node,T):
     '''
     Returns all forks, which are neighbors to node 
@@ -578,25 +462,6 @@ def neighbor_forks(node,T):
         if(T.degree(node)<3):
             neighbor_forks.remove(node)
     return neighbor_forks[0]
-
-def breadth_first_search(root,G):
-    '''
-    Returns list of nodes of graph G in the breadth first search order. 
-    
-    root:  initial node to start breadth first search 
-    G:     graph 
-    '''
-    list_of_nodes=G.nodes()
-    list_of_nodes.remove(root)
-    bfs_list=[]
-    bfs_list.append(root)
-    while(list_of_nodes!=[]):
-        for visited_node in bfs_list:
-            for node in G.neighbors(visited_node):
-                if(node in list_of_nodes):
-                    list_of_nodes.remove(node)
-                    bfs_list.append(node)
-    return bfs_list
 
 def transition_probability(a,b,t):
     '''
@@ -627,7 +492,6 @@ def transition_probability(a,b,t):
         return probability
     else:
         t_int=int(t)
-        #t_frac=int((t-t_int)*10)
         new_matrix=transition_matrix**(t_int)
         return new_matrix[states[a],states[b]] 
 
@@ -801,7 +665,6 @@ def approximated_expected_counts(root,seq,T,priors):
     expected_counts={} 
     M=len(seq[list(seq)[0]])
     
-    # t0=time.perf_counter()
     # Create a dicitonary for the conditional probabilities 
     dic_conditional_probabilities={}
     for node in fork_list:
@@ -818,8 +681,6 @@ def approximated_expected_counts(root,seq,T,priors):
                     neighbor=T.neighbors(node)[0]
                     dic_conditional_probabilities[key]=conditional_probability_1(node,neighbor,m,x,seq,T,priors)
                     
-    # t1=time.perf_counter()-t0
-    # print("Time Conditional Probabilities 1: %3.2f" % t1)
     # Compute expected counts for edges 
     for edge in edge_list:
         # For i is a leaf and j is a fork 
@@ -849,14 +710,11 @@ def approximated_expected_counts(root,seq,T,priors):
                             expected_counts[key]=conditional_probability_2(edge[1],edge[0],m,x,y,seq,T,priors)
         else:
             raise ValueError('Edge tuple %s has nodes sorted the wrong way around!' % edge)
-    #t2=time.perf_counter()-t0-t1
-    #print("Time Conditional Probabilities 2: %3.2f" % t2)
     # Compute expected counts for link, which are no edges      
     for index1 in range(len(nodes)):
         for index2 in range(index1+1,len(nodes)):
             if(T.has_edge(nodes[index1],nodes[index2])):
                 continue
-            # print (nodes[index1],nodes[index2])
             # i and j are leafs 
             if(T.degree(nodes[index1])==1 and T.degree(nodes[index2])==1):
                 for m in range(M):
@@ -1009,44 +867,6 @@ def optimize_links(eps, expected_counts,priors,rho,max_steps,T):
             link_lengths[(nodes[index1],nodes[index2])]=(tw[0],tw[1]+noise)
     
     return link_lengths.copy()
-
-def likelihood_complete_data(seq,root,T,priors):
-    '''
-    Computes the likelihood in the complete data scenario
-    
-    Input:
-    seq:    dictionary with sequence data with keys as string of the node number
-    root:   node in T designated a as root 
-    T:      bifurcating tree
-    priors: dictionary of prior probabilities with keys of states
-    
-    Functions used: transition_probability(a,b,t)
-    '''
-    if(T.has_node(root) is False):
-        raise ValueError('Wrong root node passed!')           
-    edge_list=list(T.bfs_edges(root))
-    likelihood=1
-    M=len(seq[root])    
-    for m in range(M):
-        nucleotide=seq[root][m]
-        likelihood=likelihood*priors[nucleotide]
-        for edge in edge_list:
-            t=T[edge[0]][edge[1]].get('time')
-            a=seq[edge[0]][m]
-            b=seq[edge[1]][m]
-            likelihood=likelihood*transition_probability(a,b,t)
-            #print likelihood
-    return likelihood
-    
-def likelihood_incomplete_data(i,j,priors, D, T):   
-    '''
-    Calculates the likelihood P(D=d|T,t)
-    '''
-    M=len(D[list(D)[0]])
-    likelihood=1
-    for m in range(M):
-        likelihood=likelihood*marginal_probability(i,j,m,D,T,priors)
-    return likelihood
 
 def log_likelihood_incomplete_data(i,j,priors, D, T):
     '''
@@ -1232,9 +1052,4 @@ def simulate_multiples_alignment(T,M,priors):
                 D[str(edge[1])]=neighbor
     current_species=(N//2)+1
     D_current_day=create_subset(D,1,current_species,M)
-    return D_current_day    
-  
-
-if __name__ == '__main__':
-    example_graph=Graph()
- 
+    return D_current_day

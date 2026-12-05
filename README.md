@@ -138,7 +138,6 @@ The tests compare the code with independent calculations:
 | `sem/__init__.py` | the public functions of the package |
 | `sem/sem.py` | the algorithm: tree data structures, message passing, structural EM, simulation of alignments |
 | `sem/demo.py` | the demo above: simulation, comparison with the true tree, figure |
-| `sem/examples.py` | the minimal example from 2016 |
 | `tests/` | the tests described above |
 | `.github/workflows/ci.yml` | ruff and pytest on GitHub Actions |
 | `docs/` | figures for this README |
