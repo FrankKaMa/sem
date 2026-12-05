@@ -1,0 +1,21 @@
+# Monthly pull requests for new versions of the GitHub Actions (pinned by commit SHA in
+# .github/workflows) and of the Python packages pinned in pyproject.toml. New releases
+# wait 7 days, so a broken or compromised release has time to be noticed and pulled.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

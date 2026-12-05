@@ -149,7 +149,8 @@ The tests compare the code with independent calculations:
 | `sem/simulate.py` | simulation of alignments along a tree |
 | `sem/demo.py` | the demo above: simulation, comparison with the true tree, figure |
 | `tests/` | the tests described above |
-| `.github/workflows/ci.yml` | ruff and pytest on GitHub Actions |
+| `.github/workflows/ci.yml` | ruff and pytest on GitHub Actions, the actions pinned by commit SHA |
+| `.github/dependabot.yml` | monthly update pull requests for the actions and the pinned Python packages |
 | `docs/` | figures for this README |
 
 ## Assumptions and limits
