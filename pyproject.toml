@@ -21,7 +21,7 @@ classifiers = [
 [project.optional-dependencies]
 plot = ["matplotlib"]
 test = ["pytest"]
-dev = ["pytest", "ruff==0.17.6"]
+dev = ["pytest", "ruff==0.17.8"]
 
 [project.urls]
 Repository = "https://github.com/FrankKaMa/sem"
